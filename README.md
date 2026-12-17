@@ -26,14 +26,47 @@ Standard requests return one complete audio response. Chunk-level Server-Sent Ev
 > - SoundFile fallback without TorchCodec
 >
 > ### Verified features
->
-> - OpenAI-compatible `/v1/audio/speech`
-> - Docker GPU execution
-> - WAV output
-> - VoiceDesign (Voice caption)
+> 
+> The following features have been verified on NVIDIA DGX Spark (GB10)
+> running Linux/aarch64 with CUDA 13.0.
+> 
+> #### Server and deployment
+> 
+> - Docker Compose with NVIDIA GPU acceleration
+> - CUDA 13.0 backend (cu130)
+> - BF16 model and codec inference
+> - Runtime preloading
+> - Hugging Face checkpoint download and caching
+> - OpenAI-compatible POST /v1/audio/speech
+> - GET /health
+> - WAV output (48 kHz, 16-bit PCM, mono)
+> 
+> #### Speech synthesis
+> 
+> - Irodori-TTS v5-Small
+> - VoiceDesign
+> - Reference voice from local WAV files
+> - Multiple Reference Clips (standard model)
 > - Style Caption
-> - Single Reference Voice
-> - Multiple Reference Clips
+> - Combined VoiceDesign and Style Caption
+> - Combined reference voice and Style Caption
+> 
+> #### Distilled inference
+> 
+> - Irodori-TTS v5-Small PDD-4step
+> - Distilled DACVAE decoder (w768-48k)
+> - Independent checkpoint and decoder selection
+> - PDD step detection and decoder reporting via /health
+> - VoiceDesign and reference-voice synthesis with PDD
+> 
+> #### Not yet verified
+> 
+> - PDD-2step
+> - Distilled DACVAE decoder (w384-48k)
+> - Multiple Reference Clips with PDD
+> - Server-Sent Events (SSE) streaming
+> - Concurrent synthesis under sustained load
+> - Audio formats other than WAV
 >
 > Other features have not yet been validated on this branch.
 >
@@ -741,7 +774,7 @@ Tested environment:
 - Linux aarch64
 - CUDA 13.0
 - PyTorch 2.10.0+cu130
-- Python 3.10
+- Python 3.12
 
 This branch uses:
 
@@ -766,6 +799,45 @@ PyTorch 2.10.0+cu130 may emit a warning that GB10 compute capability
 
 CUDA tensor operations and Irodori-TTS inference have been verified to
 work on the tested DGX Spark system despite this warning.
+
+### Performance on NVIDIA DGX Spark
+
+Measured on December 18, 2026.
+
+#### Test environment
+
+| Component | Configuration |
+| --- | --- |
+| Hardware | NVIDIA DGX Spark |
+| GPU | NVIDIA GB10 |
+| Architecture | Linux/aarch64 |
+| NVIDIA Driver | 580.173.02 |
+| CUDA | 13.0 |
+| Python | 3.12 |
+| Model | dena-ai/Irodori-TTS-v5-Small-PDD-4step |
+| Decoder | w768-48k |
+| Model precision | BF16 |
+| Codec precision | BF16 |
+| Deployment | Docker Compose |
+| Output | WAV, 48 kHz, 16-bit PCM, mono |
+
+#### Inference performance
+
+| Mode | First request | Warm average | RTF | Real-time speed |
+| --- | ---: | ---: | ---: | ---: |
+| VoiceDesign | 1.141 s | 206.7 ms | 0.058 | 17.2x |
+| Reference Voice | 1.183 s | 205.3 ms | 0.059 | 17.0x |
+
+- Warm averages are calculated from three consecutive requests.
+- Measurements include HTTP communication over the local network.
+- The same Japanese input text and fixed seed were used.
+- Generated audio duration was approximately 3.5 seconds.
+- RTF (Real-Time Factor) is the request time divided by the generated
+  audio duration. Lower is better.
+- First-request measurements exclude server startup and model preloading.
+
+Performance may vary depending on input length, reference audio,
+system load, and runtime configuration.
 
 ## Development
 
