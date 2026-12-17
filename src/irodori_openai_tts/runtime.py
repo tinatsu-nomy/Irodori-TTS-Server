@@ -50,6 +50,7 @@ class RuntimeManager:
                 runtime = InferenceRuntime.from_key(
                     RuntimeKey(
                         checkpoint=self._checkpoint_path,
+                        decoder_variant=self.settings.decoder_variant,
                         model_device=self._resolve_device(self.settings.model_device),
                         codec_repo=str(self.settings.codec_repo),
                         model_precision=str(self.settings.model_precision),
@@ -58,6 +59,11 @@ class RuntimeManager:
                         codec_deterministic_encode=bool(self.settings.codec_deterministic_encode),
                         codec_deterministic_decode=bool(self.settings.codec_deterministic_decode),
                     )
+                )
+                logger.info(
+                    "PDD steps=%s decoder=%s",
+                    getattr(getattr(runtime, "model", None), "pdd_steps", "off"),
+                    self.settings.decoder_variant,
                 )
                 _release_cuda_load_cache(runtime)
                 self._runtime = runtime
@@ -70,6 +76,14 @@ class RuntimeManager:
     @property
     def checkpoint_path(self) -> str | None:
         return self._checkpoint_path
+
+    @property
+    def pdd_steps(self) -> int | None:
+        """None until loaded, zero for a non-PDD checkpoint."""
+        runtime = self._runtime
+        if runtime is None:
+            return None
+        return getattr(getattr(runtime, "model", None), "pdd_steps", 0)
 
     @property
     def is_loaded(self) -> bool:

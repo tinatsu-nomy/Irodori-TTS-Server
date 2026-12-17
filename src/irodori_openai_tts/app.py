@@ -198,6 +198,7 @@ def health() -> dict[str, Any]:
         "model": {
             "id": settings.model_name,
             "hf_checkpoint": settings.hf_checkpoint,
+            "decoder_variant": settings.decoder_variant,
             "model_device": settings.model_device,
             "codec_device": settings.codec_device,
             "model_precision": settings.model_precision,
@@ -206,6 +207,7 @@ def health() -> dict[str, Any]:
         "runtime": {
             "preload": settings.preload,
             "loaded": runtime_manager.is_loaded,
+            "pdd_steps": runtime_manager.pdd_steps,
             "loading": runtime_manager.is_loading,
             "checkpoint": runtime_manager.checkpoint_path,
             "load_timeout": settings.model_load_timeout,

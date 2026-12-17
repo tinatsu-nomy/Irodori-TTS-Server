@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -21,6 +22,7 @@ class Settings(BaseSettings):
 
     checkpoint: str | None = None
     hf_checkpoint: str = "Aratako/Irodori-TTS-v5-Small"
+    decoder_variant: Literal["original", "w768-48k", "w384-48k"] = "original"
     codec_repo: str = "Aratako/Semantic-DACVAE-Japanese-32dim"
     model_name: str = "irodori-tts"
 
